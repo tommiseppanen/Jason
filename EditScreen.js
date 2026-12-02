@@ -1,51 +1,53 @@
-import React, {Component} from 'react';
-import {
-  StyleSheet,
-  Text,
-  View,
-  Button
-} from 'react-native';
-import DatePicker from 'react-native-datepicker'
+import React, { Component } from 'react';
+import { StyleSheet, View, Button } from 'react-native';
 import moment from 'moment';
 import _ from 'lodash';
 
+import DateTimeField from './DateTimeField';
 import TimeStore from './TimeStore';
-
 import { strings } from './locales/i18n';
 
 export default class EditScreen extends Component {
-  static navigationOptions = {
-    title: '',
-    headerStyle: {
-      backgroundColor: '#2196f3',
-    },
-    headerTintColor: '#fff'
-  };
-
-  constructor(props){
-    super(props)
-    const date = new moment(this.props.navigation.getParam('time').time);
-    this.state = {date: date.format('YYYY-MM-DD'), time: date.format('HH:mm')};
+  constructor(props) {
+    super(props);
+    const timeParam = this.props.route.params.time;
+    const date = moment(timeParam.time);
+    this.state = {
+      date: date.format('YYYY-MM-DD'),
+      time: date.format('HH:mm'),
+    };
   }
 
   render() {
+    const pickerDate = moment(
+      `${this.state.date} ${this.state.time}`,
+      'YYYY-MM-DD HH:mm',
+    ).toDate();
+
     return (
       <View style={styles.container}>
         <View style={styles.pickerContainer}>
-          <DatePicker
+          <DateTimeField
             style={styles.datePicker}
             mode="date"
-            date={this.state.date}
+            value={pickerDate}
+            displayValue={this.state.date}
             placeholder="Select date"
-            onDateChange={(date) => {this.setState({date: date})}}
+            onChange={(selectedDate) => {
+              this.setState({
+                date: moment(selectedDate).format('YYYY-MM-DD'),
+              });
+            }}
           />
-          <DatePicker
+          <DateTimeField
             style={styles.datePicker}
             mode="time"
-            format="HH:mm"
-            date={this.state.time}
+            value={pickerDate}
+            displayValue={this.state.time}
             placeholder="Select time"
-            onDateChange={(time) => {this.setState({time: time})}}
+            onChange={(selectedDate) => {
+              this.setState({ time: moment(selectedDate).format('HH:mm') });
+            }}
           />
         </View>
         <View style={styles.buttonBar}>
@@ -57,64 +59,67 @@ export default class EditScreen extends Component {
             title={strings('edit.save')}
             onPress={this.updateTime.bind(this)}
           />
-        </View>      
+        </View>
       </View>
     );
   }
 
   async deleteTime() {
-    let data = await TimeStore.readData();
-    const time = this.props.navigation.getParam('time');
-    const index = _.findIndex(data, { 'time': time.time, 'type': time.type });
-    data.splice(index, 1);
-    TimeStore.storeData(data);
-    this.props.navigation.state.params.onGoBack();
+    const data = await TimeStore.readData();
+    const time = this.props.route.params.time;
+    const index = _.findIndex(data, { time: time.time, type: time.type });
+    if (index !== -1) {
+      data.splice(index, 1);
+    }
+    await TimeStore.storeData(data);
     this.props.navigation.goBack();
   }
 
   async updateTime() {
-    const date = this.state.date;
-    let data = await TimeStore.readData();
+    const data = await TimeStore.readData();
 
-    //Delete old
-    const time = this.props.navigation.getParam('time');
-    const index = _.findIndex(data, { 'time': time.time, 'type': time.type });
-    data.splice(index, 1);
+    // Delete old
+    const time = this.props.route.params.time;
+    const index = _.findIndex(data, { time: time.time, type: time.type });
+    if (index !== -1) {
+      data.splice(index, 1);
+    }
 
-    //Add new
-    const timeJson = moment(`${this.state.date} ${this.state.time}:00.${this.getRandomMilliseconds()}`).toJSON();
+    // Add new
+    const timeJson = moment(
+      `${this.state.date} ${this.state.time}:00.${this.getRandomMilliseconds()}`,
+      'YYYY-MM-DD HH:mm:ss.SSS',
+    ).toJSON();
 
-    data.push({type: time.type, time: timeJson});
+    data.push({ type: time.type, time: timeJson });
 
-    TimeStore.storeData(data);
-    this.props.navigation.state.params.onGoBack();
+    await TimeStore.storeData(data);
     this.props.navigation.goBack();
   }
 
-  //Since we use timestamp as a kind of "key", 
-  //lets make sure we don't collide easily when defining times manually
+  // Since we use timestamp as a kind of "key",
+  // let's make sure we don't collide easily when defining times manually
   getRandomMilliseconds() {
-    return Math.floor(Math.random()*900)+100;
+    return Math.floor(Math.random() * 900) + 100;
   }
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    alignItems:'center',
     alignItems: 'stretch',
-    backgroundColor: '#FFFFFF'
+    backgroundColor: '#FFFFFF',
   },
   pickerContainer: {
-    alignItems:'center'
+    alignItems: 'center',
   },
   datePicker: {
     width: 200,
-    padding: 10
+    padding: 10,
   },
   buttonBar: {
     padding: 10,
     flexDirection: 'row',
     justifyContent: 'space-evenly',
-  }
+  },
 });

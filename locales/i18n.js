@@ -1,24 +1,24 @@
-import ReactNative from 'react-native';
-import I18n from 'react-native-i18n';
+import { I18n } from 'i18n-js';
+import * as RNLocalize from 'react-native-localize';
 
-// Import all locales
 import en from './en.json';
 import fi from './fi.json';
 
-// Should the app fallback to English if user locale doesn't exists
-I18n.fallbacks = true;
-
-// Define the supported translations
-I18n.translations = {
+const i18n = new I18n({
   en,
-  fi
-};
+  fi,
+});
 
-const currentLocale = I18n.currentLocale();
+i18n.enableFallback = true;
+i18n.defaultLocale = 'en';
 
-// The method we'll use instead of a regular string
+const locales = RNLocalize.getLocales();
+if (Array.isArray(locales) && locales.length > 0) {
+  i18n.locale = locales[0].languageCode;
+}
+
 export function strings(name, params = {}) {
-  return I18n.t(name, params);
-};
+  return i18n.t(name, params);
+}
 
-export default I18n;
+export default i18n;

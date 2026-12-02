@@ -8,9 +8,6 @@ import {
 import _ from 'lodash';
 import moment from 'moment';
 
-import { createStackNavigator } from 'react-navigation';
-import EditScreen from './EditScreen';
-
 import { strings } from './locales/i18n';
 
 export default class DayInfo extends Component { 
@@ -45,8 +42,10 @@ export default class DayInfo extends Component {
   }
 
   openEditScreen(time) {
-    EditScreen.navigationOptions.title = this.formatText(time);
-    this.props.navigation.navigate('Edit', { onGoBack: this.props.refresh, time: time});
+    this.props.navigation.navigate('Edit', {
+      time: time,
+      title: this.formatText(time),
+    });
   }
 
   orderTimes() {

@@ -3,16 +3,16 @@
     "pee": "Pissa",
     "poo": "Kakka",
     "food": "Ruoka",
-	"nextFeeding": "Seuraava ruokinta"
+    "nextFeeding": "Seuraava ruokinta"
   },
   "edit": {
     "save": "Tallenna muutokset",
-	"delete": "Poista",	
+    "delete": "Poista"
   },
   "settings": {
     "settings": "Asetukset",
-	"birthday": "Syntymäpäivä",
-	"birthTime": "Syntymäaika",
-	"feedingInterval": "Ruokintaväli (minuuteissa)",
+    "birthday": "Syntymäpäivä",
+    "birthTime": "Syntymäaika",
+    "feedingInterval": "Ruokintaväli (minuuteissa)"
   }
 }

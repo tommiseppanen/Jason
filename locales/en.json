@@ -3,16 +3,16 @@
     "pee": "Pee",
     "poo": "Poo",
     "food": "Food",
-	"nextFeeding": "Next feeding"
+    "nextFeeding": "Next feeding"
   },
   "edit": {
     "save": "Save changes",
-	"delete": "Delete",	
+    "delete": "Delete"
   },
   "settings": {
     "settings": "Settings",
-	"birthday": "Birthday",
-	"birthTime": "Birth time",
-	"feedingInterval": "Feeding interval (minutes)",
+    "birthday": "Birthday",
+    "birthTime": "Birth time",
+    "feedingInterval": "Feeding interval (minutes)"
   }
 }

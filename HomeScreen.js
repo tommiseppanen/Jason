@@ -2,19 +2,17 @@
  * Jason
  *
  * @format
- * @flow
  */
 
-import React, {Component} from 'react';
+import React, { Component } from 'react';
 import {
   StyleSheet,
-  Text,
   View,
   Button,
   FlatList,
   TouchableOpacity,
   Image,
-  StatusBar
+  StatusBar,
 } from 'react-native';
 import _ from 'lodash';
 import moment from 'moment';
@@ -24,29 +22,41 @@ import TimeStore from './TimeStore';
 
 import { strings } from './locales/i18n';
 
-export default class HomeScreen extends Component {
-  static navigationOptions = ({navigation}) => {
-    const {params = {}} = navigation.state;
-    return {
-      headerStyle: {
-        backgroundColor: '#2196f3',
-      },
-      title: params.title,
-      headerTintColor: '#fff',
-      headerRight: (<TouchableOpacity onPress={params.settingsAction}>
-                      <Image style={styles.topbarButton} source={require('./img/settings.png')} />
-                    </TouchableOpacity>)
+function SettingsHeaderButton({ onPress }) {
+  return (
+    <TouchableOpacity onPress={onPress}>
+      <Image
+        style={styles.topbarButton}
+        source={require('./img/settings.png')}
+      />
+    </TouchableOpacity>
+  );
+}
 
-    };
-};
-  
-  constructor(props){
+export default class HomeScreen extends Component {
+  constructor(props) {
     super(props);
-    this.state = { times: {}}
+    this.state = { times: {} };
   }
 
   async componentDidMount() {
+    this.props.navigation.setOptions({
+      headerRight: () => (
+        <SettingsHeaderButton
+          onPress={() => this.props.navigation.navigate('Settings')}
+        />
+      ),
+    });
+    this.focusUnsubscribe = this.props.navigation.addListener('focus', () => {
+      this.refreshState();
+    });
     await this.refreshState();
+  }
+
+  componentWillUnmount() {
+    if (this.focusUnsubscribe) {
+      this.focusUnsubscribe();
+    }
   }
   
   async refreshState() {  
@@ -67,25 +77,31 @@ export default class HomeScreen extends Component {
 
   async setInitialState(data, birthday, feedingInterval) {
     const grouped = this.groupByDate(data, birthday);
-    this.setState({ times: grouped, birthday: birthday, 
-      feedingInterval: feedingInterval});
-    this.props.navigation.setParams({
-      title: this.getNextFeeding(feedingInterval),
-      settingsAction: () => this.props.navigation.navigate('Settings', { onGoBack: this.refreshState.bind(this)})
-    });
+    this.setState(
+      {
+        times: grouped,
+        birthday: birthday,
+        feedingInterval: feedingInterval,
+      },
+      () => {
+        this.props.navigation.setOptions({
+          title: this.getNextFeeding(feedingInterval),
+        });
+      },
+    );
   }
 
   async updateStateWithNewItem(item) {
     const key = this.getDaysSinceBirthday(item, this.state.birthday);
-    let times = this.state.times;
-    if (!(key.toString() in times)) {
-      times[key] = [];
-    }
-    times[key].push(item);
+    const times = { ...this.state.times };
+    const existing = times[key] ? [...times[key]] : [];
+    existing.push(item);
+    times[key] = existing;
 
-    this.setState({ times: times});
-    this.props.navigation.setParams({
-      title: this.getNextFeeding(this.state.feedingInterval)
+    this.setState({ times: times }, () => {
+      this.props.navigation.setOptions({
+        title: this.getNextFeeding(this.state.feedingInterval),
+      });
     });
   }
   
@@ -124,11 +140,14 @@ export default class HomeScreen extends Component {
         <FlatList
           data={this.getDays()}
           keyExtractor={(item,index) => item.toString()}
-          renderItem={({item}) => 
-          <DayInfo day={parseInt(item)+1} 
-            times={this.state.times[item]} navigation={this.props.navigation}
-            refresh={this.refreshState.bind(this)}>
-          </DayInfo>}
+          renderItem={({ item }) => (
+            <DayInfo
+              day={parseInt(item, 10) + 1}
+              times={this.state.times[item]}
+              navigation={this.props.navigation}
+              refresh={this.refreshState.bind(this)}
+            />
+          )}
         />       
       </View>
     );
@@ -151,7 +170,7 @@ export default class HomeScreen extends Component {
   }
 
   getDays() {
-    let days = Object.keys(this.state.times).map((key) => parseInt(key));
+    let days = Object.keys(this.state.times).map((key) => parseInt(key, 10));
     //sort descending
     days.sort(function(a, b){return b - a});
     return days;
